@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SWFF Operations Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --green-900: #1a3a1f;
+    --green-800: #1e4620;
+    --green-700: #245c27;
+    --green-600: #2d7a32;
+    --green-500: #367c2b;
+    --green-400: #4e9136;
+    --green-300: #6aad3d;
+    --green-200: #a8d87b;
+    --green-100: #ddf0c0;
+    --green-50:  #f2fae8;
+    --amber: #d4830a;
+    --amber-bg: #fef3dc;
+    --red: #c0392b;
+    --red-bg: #fdecea;
+    --blue: #1a6fa8;
+    --blue-bg: #e8f3fb;
+    --gray-900: #1c1c1e;
+    --gray-700: #3a3a3c;
+    --gray-500: #636366;
+    --gray-400: #8e8e93;
+    --gray-200: #d1d1d6;
+    --gray-100: #e5e5ea;
+    --gray-50:  #f5f5f7;
+    --surface: #ffffff;
+    --bg: #f2f4f0;
+    --border: rgba(0,0,0,0.09);
+    --border-strong: rgba(0,0,0,0.15);
+    --radius: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 1px 4px rgba(0,0,0,0.07), 0 0 0 0.5px rgba(0,0,0,0.06);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--gray-900);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* ── Top bar ── */
+  .topbar {
+    background: var(--green-900);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2rem;
+    height: 52px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .topbar-brand { display: flex; align-items: center; gap: 10px; }
+  .topbar-logo {
+    width: 28px; height: 28px; border-radius: 6px;
+    background: var(--green-400);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .topbar-logo svg { width: 16px; height: 16px; fill: #fff; }
+  .topbar-title { font-size: 14px; font-weight: 600; letter-spacing: .01em; }
+  .topbar-sub { font-size: 11px; color: rgba(255,255,255,.5); margin-top: 1px; }
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+  .status-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #6aad3d; box-shadow: 0 0 0 2px rgba(106,173,61,.3);
+  }
+  .status-dot.off { background: var(--gray-400); box-shadow: none; }
+  .status-label { font-size: 11px; color: rgba(255,255,255,.6); }
+
+  /* ── Layout ── */
+  .app { display: flex; min-height: calc(100vh - 52px); }
+
+  .sidebar {
+    width: 220px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 1.25rem 0;
+    position: sticky;
+    top: 52px;
+    height: calc(100vh - 52px);
+    overflow-y: auto;
+  }
+  .sidebar-section { padding: 0 1rem .5rem; }
+  .sidebar-label { font-size: 10px; font-weight: 600; color: var(--gray-400); text-transform: uppercase; letter-spacing: .08em; padding: .75rem 1rem .375rem; }
+  .nav-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 1rem; border-radius: var(--radius-sm);
+    margin: 1px .5rem; cursor: pointer; font-size: 13px;
+    color: var(--gray-700); transition: background .12s, color .12s;
+    border: none; background: none; width: calc(100% - 1rem); text-align: left;
+  }
+  .nav-item:hover { background: var(--gray-50); }
+  .nav-item.active { background: var(--green-50); color: var(--green-700); font-weight: 500; }
+  .nav-item .icon { width: 16px; height: 16px; flex-shrink: 0; opacity: .6; }
+  .nav-item.active .icon { opacity: 1; }
+
+  .main { flex: 1; padding: 1.75rem 2rem; min-width: 0; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .card-title { font-size: 12px; font-weight: 600; color: var(--gray-500); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 1rem; }
+
+  /* ── Metric cards ── */
+  .metrics { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-bottom: 1rem; }
+  .metric {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: .875rem 1rem;
+  }
+  .metric-label { font-size: 11px; color: var(--gray-500); margin-bottom: 4px; font-weight: 500; }
+  .metric-value { font-size: 24px; font-weight: 500; font-family: 'DM Mono', monospace; line-height: 1.1; }
+  .metric-sub { font-size: 11px; color: var(--gray-400); margin-top: 3px; }
+  .metric-value.up { color: var(--green-600); }
+  .metric-value.warn { color: var(--amber); }
+  .metric-value.down { color: var(--red); }
+
+  /* ── Grid ── */
+  .g2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1rem; }
+  .g3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 1rem; }
+
+  /* ── Badges ── */
+  .badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 20px; }
+  .badge-green { background: var(--green-50); color: var(--green-700); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber); }
+  .badge-red   { background: var(--red-bg);   color: var(--red); }
+  .badge-blue  { background: var(--blue-bg);  color: var(--blue); }
+  .badge-demo  { background: var(--amber-bg); color: var(--amber); font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 600; letter-spacing: .04em; }
+
+  /* ── Table ── */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th { font-size: 10px; font-weight: 600; color: var(--gray-400); text-transform: uppercase; letter-spacing: .06em; padding: 0 8px 8px; text-align: right; border-bottom: 1px solid var(--border); }
+  .data-table th:first-child { text-align: left; padding-left: 0; }
+  .data-table td { padding: 9px 8px; font-size: 12px; border-bottom: 1px solid var(--border); text-align: right; vertical-align: middle; font-family: 'DM Mono', monospace; }
+  .data-table td:first-child { text-align: left; font-family: 'DM Sans', sans-serif; font-weight: 500; padding-left: 0; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--gray-50); }
+  .data-table td.field-id { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--gray-700); }
+
+  /* ── Controls bar ── */
+  .controls { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+  .controls-left { display: flex; align-items: center; gap: 10px; }
+  .page-title { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+  .page-sub { font-size: 12px; color: var(--gray-400); margin-top: 1px; }
+
+  select, input[type=text], input[type=password] {
+    padding: 7px 10px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong); background: var(--surface);
+    font-family: inherit; font-size: 13px; color: var(--gray-900);
+    outline: none; transition: border-color .15s;
+  }
+  select:focus, input:focus { border-color: var(--green-500); }
+
+  .btn {
+    padding: 7px 14px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong); background: var(--surface);
+    font-family: inherit; font-size: 13px; color: var(--gray-700);
+    cursor: pointer; transition: background .12s;
+  }
+  .btn:hover { background: var(--gray-50); }
+  .btn-primary {
+    background: var(--green-600); color: #fff; border-color: var(--green-700);
+  }
+  .btn-primary:hover { background: var(--green-700); }
+  .btn-jd {
+    background: var(--green-900); color: #fff; border-color: var(--green-900);
+    padding: 9px 20px; font-size: 14px; font-weight: 500;
+  }
+  .btn-jd:hover { background: var(--green-800); }
+
+  /* ── Setup screen ── */
+  .setup-wrap { max-width: 640px; margin: 3rem auto; }
+  .setup-hero { text-align: center; margin-bottom: 2.5rem; }
+  .setup-hero-icon {
+    width: 56px; height: 56px; border-radius: 14px;
+    background: var(--green-900); margin: 0 auto 1rem;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .setup-hero-icon svg { width: 28px; height: 28px; fill: #fff; }
+  .setup-hero h1 { font-size: 26px; font-weight: 600; letter-spacing: -.02em; }
+  .setup-hero p { color: var(--gray-500); margin-top: .5rem; }
+
+  .setup-step {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.25rem 1.5rem;
+    margin-bottom: .75rem; display: flex; gap: 14px; align-items: flex-start;
+  }
+  .step-num {
+    width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600;
+  }
+  .step-done { background: var(--green-100); color: var(--green-700); }
+  .step-active { background: var(--green-600); color: #fff; }
+  .step-pending { background: var(--gray-100); color: var(--gray-400); }
+
+  .step-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .step-desc { font-size: 12px; color: var(--gray-500); line-height: 1.6; }
+  .step-desc a { color: var(--green-600); text-decoration: none; }
+  .step-desc a:hover { text-decoration: underline; }
+
+  .input-group { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .input-label { font-size: 11px; font-weight: 600; color: var(--gray-500); text-transform: uppercase; letter-spacing: .05em; }
+
+  .divider { display: flex; align-items: center; gap: 10px; margin: 12px 0; }
+  .divider-line { flex: 1; height: 1px; background: var(--border); }
+  .divider-text { font-size: 11px; color: var(--gray-400); }
+
+  .alert {
+    padding: .75rem 1rem; border-radius: var(--radius-sm);
+    font-size: 12px; margin-top: 10px; line-height: 1.5;
+  }
+  .alert-info { background: var(--blue-bg); color: var(--blue); border: 1px solid rgba(26,111,168,.15); }
+  .alert-warn { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(212,131,10,.15); }
+
+  /* ── Progress bar ── */
+  .pbar { height: 4px; background: var(--gray-100); border-radius: 2px; overflow: hidden; margin-top: 4px; }
+  .pbar-fill { height: 100%; border-radius: 2px; background: var(--green-500); }
+
+  /* ── Alerts panel ── */
+  .alert-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 0; border-bottom: 1px solid var(--border); gap: 12px;
+  }
+  .alert-row:last-child { border-bottom: none; }
+  .alert-title { font-size: 13px; font-weight: 500; }
+  .alert-desc { font-size: 11px; color: var(--gray-500); margin-top: 2px; }
+
+  /* ── Screen toggle ── */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* ── Legend ── */
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--gray-500); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  /* ── Token display ── */
+  .token-box {
+    background: var(--gray-900); color: #6aad3d;
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    padding: .75rem 1rem; border-radius: var(--radius-sm);
+    margin-top: 8px; word-break: break-all; line-height: 1.6;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .g2, .g3 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .main { padding: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══ TOP BAR ═══ -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <div class="topbar-logo">
+      <svg viewBox="0 0 20 20"><path d="M10 2a8 8 0 100 16A8 8 0 0010 2zm0 2c.8 0 1.6.15 2.3.42L5.42 11.42A6 6 0 0110 4zm0 12a6 6 0 01-4.58-2.12l6.88-6.88c.45.97.7 2.04.7 3A6 6 0 0110 16z"/></svg>
+    </div>
+    <div>
+      <div class="topbar-title">SWFF Operations</div>
+      <div class="topbar-sub">Southwest Family Farms · Plains, KS</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div id="status-dot" class="status-dot off"></div>
+    <div id="status-label" class="status-label">Not connected</div>
+    <span id="demo-badge" class="badge-demo" style="display:none">DEMO MODE</span>
+  </div>
+</div>
+
+<!-- ═══ SETUP SCREEN ═══ -->
+<div id="screen-setup" class="screen active">
+  <div class="setup-wrap">
+    <div class="setup-hero">
+      <div class="setup-hero-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg>
+      </div>
+      <h1>Connect your Operations Center</h1>
+      <p>Link your John Deere account to pull live field, yield, and machine data into SWFF's analysis dashboard.</p>
+    </div>
+
+    <div class="setup-step">
+      <div class="step-num step-done">1</div>
+      <div style="flex:1">
+        <div class="step-title">Register at John Deere Developer Portal</div>
+        <div class="step-desc">
+          Create a new app at <a href="https://developer.deere.com" target="_blank">developer.deere.com</a>. 
+          Request scopes <strong>ag1</strong>, <strong>ag2</strong>, <strong>ag3</strong>. 
+          Set redirect URI to: <code style="font-family:'DM Mono',monospace;background:var(--gray-50);padding:1px 5px;border-radius:3px;font-size:11px;" id="redirect-uri-display">https://YOUR-USERNAME.github.io/swff-operations</code><br><br>
+          Approval typically takes 1–3 business days.
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-step">
+      <div class="step-num step-active">2</div>
+      <div style="flex:1">
+        <div class="step-title">Enter your credentials</div>
+        <div class="step-desc">Paste your Client ID from the developer portal once approved. Your credentials are stored only in this browser session.</div>
+        <div class="input-group">
+          <div class="input-label">Client ID</div>
+          <input type="text" id="client-id" placeholder="Paste your Client ID here">
+        </div>
+        <div class="divider"><div class="divider-line"></div><div class="divider-text">then</div><div class="divider-line"></div></div>
+        <button class="btn btn-jd" onclick="initiateOAuth()">Connect to John Deere Operations Center</button>
+        <div class="alert alert-info" style="margin-top:12px;">
+          This uses PKCE authorization — no client secret is required or stored. You'll be redirected to John Deere's login, then back here automatically.
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-step">
+      <div class="step-num step-pending">3</div>
+      <div style="flex:1">
+        <div class="step-title">Or paste an access token directly</div>
+        <div class="step-desc">If you already have a bearer token from the John Deere API, paste it below.</div>
+        <div class="input-group">
+          <div class="input-label">Bearer token</div>
+          <input type="password" id="manual-token" placeholder="eyJhbGciOiJSUzI1...">
+        </div>
+        <button class="btn" style="margin-top:8px;" onclick="connectWithToken()">Connect with token</button>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin-top:1.5rem;">
+      <div style="font-size:12px;color:var(--gray-400);margin-bottom:.5rem;">Credentials not approved yet?</div>
+      <button class="btn btn-primary" onclick="goDemo()">Explore demo with sample data</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ DASHBOARD SCREEN ═══ -->
+<div id="screen-dashboard" class="screen">
+  <div class="app">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-label">Analysis</div>
+      <button class="nav-item active" onclick="showPanel('overview',this)">
+        <svg class="icon" viewBox="0 0 20 20" fill="currentColor"><path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zm0 6a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1v-2zm0 6a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1v-2z"/></svg>
+        Overview
+      </button>
+      <button class="nav-item" onclick="showPanel('yp',this)">
+        <svg class="icon" viewBox="0 0 20 20" fill="currentColor"><path d="M2 10a8 8 0 1116 0A8 8 0 012 10zm8-5a1 1 0 100-2 1 1 0 000 2zm0 2a3 3 0 100 6 3 3 0 000-6z"/></svg>
+        Yield vs planted
+      </button>
+      <button class="nav-item" onclick="showPanel('mh',this)">
+        <svg class="icon" viewBox="0 0 20 20" fill="currentColor"><path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9zm4 0a1 1 0 011 1v1a1 1 0 01-1 1H7a1 1 0 01-1-1V3a1 1 0 011-1h6zM4 5a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V7a2 2 0 00-2-2H4zm3 8a1 1 0 100-2 1 1 0 000 2zm3 0a1 1 0 100-2 1 1 0 000 2zm3 0a1 1 0 100-2 1 1 0 000 2z"/></svg>
+        Machine hours
+      </button>
+      <button class="nav-item" onclick="showPanel('fu',this)">
+        <svg class="icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"/></svg>
+        Fuel usage
+      </button>
+      <button class="nav-item" onclick="showPanel('ef',this)">
+        <svg class="icon" viewBox="0 0 20 20" fill="currentColor"><path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zm6-4a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zm6-3a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"/></svg>
+        Cost efficiency
+      </button>
+
+      <div class="sidebar-label" style="margin-top:1rem;">Filters</div>
+      <div style="padding: 0 1rem; display:flex;flex-direction:column;gap:6px;">
+        <select id="crop-sel" onchange="redraw()">
+          <option value="corn">Corn</option>
+          <option value="wheat">Wheat</option>
+          <option value="soy">Soybeans</option>
+          <option value="milo">Milo</option>
+        </select>
+        <select id="county-sel" onchange="redraw()">
+          <option value="all">All counties</option>
+          <option value="seward">Seward Co.</option>
+          <option value="morton">Morton Co.</option>
+        </select>
+        <select id="entity-sel" onchange="redraw()">
+          <option value="all">All 9 entities</option>
+          <option>Reiss Farms LLC</option>
+          <option>Reiss Land Co.</option>
+          <option>SW Grain Farms</option>
+          <option>Morton Acres LLC</option>
+          <option>Seward Land LLC</option>
+          <option>Plains Ag Inc.</option>
+          <option>Reiss Brothers</option>
+          <option>High Plains Farms</option>
+          <option>Reiss Irrigation</option>
+        </select>
+      </div>
+
+      <div class="sidebar-label" style="margin-top:1rem;">Account</div>
+      <button class="nav-item" onclick="showSetup()">
+        <svg class="icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/></svg>
+        Settings
+      </button>
+    </div>
+
+    <!-- Main content -->
+    <div class="main">
+
+      <!-- ── Overview panel ── -->
+      <div id="panel-overview" class="panel">
+        <div class="controls">
+          <div><div class="page-title">Farm overview</div><div class="page-sub">2025 crop year · Southwest Family Farms</div></div>
+        </div>
+        <div class="metrics">
+          <div class="metric"><div class="metric-label">Total acres</div><div class="metric-value">19,500</div><div class="metric-sub">Seward + Morton Co.</div></div>
+          <div class="metric"><div class="metric-label">Irrigated</div><div class="metric-value">14,200</div><div class="metric-sub">73% of total</div></div>
+          <div class="metric"><div class="metric-label">Avg corn yield</div><div class="metric-value up">218 bu</div><div class="metric-sub">↑ 6% vs prior year</div></div>
+          <div class="metric"><div class="metric-label">Total machine hrs</div><div class="metric-value">9,640</div><div class="metric-sub">All operations YTD</div></div>
+        </div>
+        <div class="g2">
+          <div class="card">
+            <div class="card-title">Crop mix — 2025 planted acres</div>
+            <div style="position:relative;height:220px;"><canvas id="c-cropmix"></canvas></div>
+            <div class="legend">
+              <div class="legend-item"><div class="legend-dot" style="background:#1e4620"></div>Corn 8,400 ac</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#367c2b"></div>Wheat 5,200 ac</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#6aad3d"></div>Soybeans 3,900 ac</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#a8d87b"></div>Milo 2,000 ac</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">4-year yield trend (corn bu/ac)</div>
+            <div style="position:relative;height:220px;"><canvas id="c-trend"></canvas></div>
+            <div class="legend">
+              <div class="legend-item"><div class="legend-dot" style="background:#367c2b"></div>Corn</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#a8d87b"></div>Soybeans</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Alerts &amp; opportunities</div>
+          <div class="alert-row"><div><div class="alert-title">Yield gap — Morton Co. irrigated fields</div><div class="alert-desc">Est. 18 bu/ac gap vs Seward Co. avg — review hybrid selection &amp; water scheduling</div></div><span class="badge badge-amber">Yield gap</span></div>
+          <div class="alert-row"><div><div class="alert-title">P1170AM underperforming in sandy fields</div><div class="alert-desc">Switch to P14830AML in mgmt zones 3–5 for est. +12 bu/ac gain</div></div><span class="badge badge-blue">Hybrid</span></div>
+          <div class="alert-row"><div><div class="alert-title">2 fields with fuel usage &gt;20% above farm avg</div><div class="alert-desc">Fields MT-05 &amp; MT-07 — audit tillage passes and equipment efficiency</div></div><span class="badge badge-red">Fuel</span></div>
+          <div class="alert-row"><div><div class="alert-title">Wheat harvest window — 12 days</div><div class="alert-desc">HRW test weight tracking above 62 lb/bu across Seward dryland fields</div></div><span class="badge badge-green">On track</span></div>
+        </div>
+      </div>
+
+      <!-- ── Yield vs Planted panel ── -->
+      <div id="panel-yp" class="panel" style="display:none">
+        <div class="controls">
+          <div><div class="page-title">Yield vs planted records</div><div class="page-sub">As-planted population &amp; acres vs harvested yield by field</div></div>
+        </div>
+        <div class="metrics" id="yp-metrics"></div>
+        <div class="g2">
+          <div class="card">
+            <div class="card-title">Harvest yield vs seeding population</div>
+            <div style="position:relative;height:240px;"><canvas id="c-scatter"></canvas></div>
+            <div class="legend" style="margin-top:8px;">
+              <div class="legend-item"><div class="legend-dot" style="background:#367c2b"></div>Above plan</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#c0392b"></div>Below plan</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Planted vs harvested acres by field</div>
+            <div style="position:relative;height:240px;"><canvas id="c-acres"></canvas></div>
+            <div class="legend" style="margin-top:8px;">
+              <div class="legend-item"><div class="legend-dot" style="background:#1e4620"></div>Planted</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#6aad3d"></div>Harvested</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Field detail — planted vs harvested</div>
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead><tr><th>Field</th><th>County</th><th>Planted ac</th><th>Harv ac</th><th>Recovery</th><th>Pop (k)</th><th>Hybrid</th><th>Planned</th><th>Actual</th><th>vs plan</th></tr></thead>
+              <tbody id="yp-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Machine Hours panel ── -->
+      <div id="panel-mh" class="panel" style="display:none">
+        <div class="controls">
+          <div><div class="page-title">Machine hours per field</div><div class="page-sub">Total &amp; per-acre hours by operation type</div></div>
+        </div>
+        <div class="metrics" id="mh-metrics"></div>
+        <div class="g2">
+          <div class="card">
+            <div class="card-title">Hours per acre — top fields (color = outlier status)</div>
+            <div style="position:relative;height:300px;"><canvas id="c-mhbar"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Hours by operation type</div>
+            <div style="position:relative;height:220px;"><canvas id="c-mhdough"></canvas></div>
+            <div class="legend" style="margin-top:8px;">
+              <div class="legend-item"><div class="legend-dot" style="background:#1e4620"></div>Planting 22%</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#367c2b"></div>Tillage 28%</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#6aad3d"></div>Spraying 14%</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#d4830a"></div>Harvest 26%</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#8e8e93"></div>Other 10%</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Hours per acre by field — flagged outliers</div>
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead><tr><th>Field</th><th>County</th><th>Acres</th><th>Total hrs</th><th>Hrs/ac</th><th>vs farm avg</th><th>Est. machine cost</th><th>Status</th></tr></thead>
+              <tbody id="mh-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Fuel Usage panel ── -->
+      <div id="panel-fu" class="panel" style="display:none">
+        <div class="controls">
+          <div><div class="page-title">Fuel usage per field</div><div class="page-sub">Gallons per acre &amp; dollar cost by field and operation</div></div>
+        </div>
+        <div class="metrics" id="fu-metrics"></div>
+        <div class="g2">
+          <div class="card">
+            <div class="card-title">Fuel per acre — top fields</div>
+            <div style="position:relative;height:300px;"><canvas id="c-fubar"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Fuel consumption by operation</div>
+            <div style="position:relative;height:220px;"><canvas id="c-fudough"></canvas></div>
+            <div class="legend" style="margin-top:8px;">
+              <div class="legend-item"><div class="legend-dot" style="background:#1e4620"></div>Tillage 34%</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#367c2b"></div>Harvest 28%</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#6aad3d"></div>Planting 16%</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#d4830a"></div>Spraying 12%</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#8e8e93"></div>Hauling 10%</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Fuel detail by field</div>
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead><tr><th>Field</th><th>County</th><th>Acres</th><th>Gal total</th><th>Gal/ac</th><th>$/ac</th><th>vs avg</th><th>Total cost</th><th>Status</th></tr></thead>
+              <tbody id="fu-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Cost Efficiency panel ── -->
+      <div id="panel-ef" class="panel" style="display:none">
+        <div class="controls">
+          <div><div class="page-title">Cost efficiency — field ranking</div><div class="page-sub">Combined fuel + machine hours cost per bushel produced</div></div>
+        </div>
+        <div class="metrics" id="ef-metrics"></div>
+        <div class="card">
+          <div class="card-title">Operating cost per acre vs yield — bubble size = field acres</div>
+          <div style="font-size:11px;color:var(--gray-400);margin-bottom:8px;">Green = below avg cost/bu · Amber = near avg · Red = above avg cost/bu. Operating cost = fuel + machine hours @ $85/hr blended.</div>
+          <div style="position:relative;height:280px;"><canvas id="c-bubble"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Full field efficiency ranking — cost per bushel</div>
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead><tr><th>Rank</th><th>Field</th><th>County</th><th>Acres</th><th>Yield</th><th>Hrs/ac</th><th>Gal/ac</th><th>Op $/ac</th><th>$/bu</th><th>vs avg</th></tr></thead>
+              <tbody id="ef-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /main -->
+  </div><!-- /app -->
+</div><!-- /screen-dashboard -->
+
+<script>
+// ── Auto-detect redirect URI ──
+document.getElementById('redirect-uri-display').textContent = window.location.origin + window.location.pathname;
+
+// ── Field data ──
+const FIELDS = [
+  {id:'SE-01',county:'seward',acres:168,pop:34,hybrid:'P14830AML',yieldPlan:225,yieldAct:231,plantedAc:168,harvAc:167,mhTotal:52,fuel:412,crop:'corn'},
+  {id:'SE-02',county:'seward',acres:142,pop:34,hybrid:'P14830AML',yieldPlan:220,yieldAct:226,plantedAc:142,harvAc:141,mhTotal:44,fuel:348,crop:'corn'},
+  {id:'SE-03',county:'seward',acres:195,pop:32,hybrid:'P1170AM',  yieldPlan:215,yieldAct:219,plantedAc:195,harvAc:194,mhTotal:61,fuel:478,crop:'corn'},
+  {id:'SE-04',county:'seward',acres:110,pop:32,hybrid:'P1170AM',  yieldPlan:218,yieldAct:215,plantedAc:110,harvAc:109,mhTotal:38,fuel:274,crop:'corn'},
+  {id:'SE-05',county:'seward',acres:180,pop:34,hybrid:'P14830AML',yieldPlan:220,yieldAct:212,plantedAc:180,harvAc:178,mhTotal:72,fuel:526,crop:'corn'},
+  {id:'SE-06',county:'seward',acres:125,pop:30,hybrid:'P9998AM',  yieldPlan:210,yieldAct:208,plantedAc:125,harvAc:124,mhTotal:47,fuel:308,crop:'corn'},
+  {id:'SE-07',county:'seward',acres:88, pop:32,hybrid:'P1170AM',  yieldPlan:205,yieldAct:204,plantedAc:88, harvAc:86, mhTotal:41,fuel:248,crop:'corn'},
+  {id:'MT-01',county:'morton',acres:155,pop:30,hybrid:'P9998AM',  yieldPlan:210,yieldAct:204,plantedAc:155,harvAc:153,mhTotal:68,fuel:498,crop:'corn'},
+  {id:'MT-02',county:'morton',acres:130,pop:30,hybrid:'P9998AM',  yieldPlan:205,yieldAct:198,plantedAc:130,harvAc:128,mhTotal:59,fuel:428,crop:'corn'},
+  {id:'MT-03',county:'morton',acres:145,pop:28,hybrid:'P1170AM',  yieldPlan:200,yieldAct:196,plantedAc:145,harvAc:143,mhTotal:74,fuel:502,crop:'corn'},
+  {id:'MT-04',county:'morton',acres:120,pop:28,hybrid:'P9998AM',  yieldPlan:200,yieldAct:191,plantedAc:120,harvAc:118,mhTotal:64,fuel:438,crop:'corn'},
+  {id:'MT-05',county:'morton',acres:138,pop:28,hybrid:'P1170AM',  yieldPlan:198,yieldAct:188,plantedAc:138,harvAc:135,mhTotal:78,fuel:556,crop:'corn'},
+  {id:'MT-06',county:'morton',acres:160,pop:26,hybrid:'P9998AM',  yieldPlan:195,yieldAct:183,plantedAc:160,harvAc:157,mhTotal:82,fuel:588,crop:'corn'},
+  {id:'MT-07',county:'morton',acres:115,pop:26,hybrid:'P1170AM',  yieldPlan:192,yieldAct:177,plantedAc:115,harvAc:112,mhTotal:88,fuel:614,crop:'corn'},
+];
+
+const FUEL_PRICE = 3.85;
+const MH_RATE = 85;
+let charts = {};
+let currentPanel = 'overview';
+
+// ── Utilities ──
+function filtered() {
+  const crop   = document.getElementById('crop-sel').value;
+  const county = document.getElementById('county-sel').value;
+  return FIELDS.filter(f => f.crop === crop && (county === 'all' || f.county === county));
+}
+
+function fmt(n, dec=0) { return n.toLocaleString('en-US', {minimumFractionDigits:dec, maximumFractionDigits:dec}); }
+function fmtD(n) { return '$' + fmt(n, 2); }
+
+function destroyChart(id) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+}
+
+function flagBadge(ratio, avg) {
+  const pct = Math.round(((ratio - avg) / avg) * 100);
+  if (pct > 20)  return `<span class="badge badge-red">+${pct}% high</span>`;
+  if (pct > 8)   return `<span class="badge badge-amber">+${pct}%</span>`;
+  if (pct < -8)  return `<span class="badge badge-green">${pct}%</span>`;
+  return `<span class="badge badge-blue">avg</span>`;
+}
+
+function diffCell(val, avg) {
+  const pct = Math.round(((val - avg) / avg) * 100);
+  const sign = pct >= 0 ? '+' : '';
+  const col = pct > 8 ? 'color:var(--red)' : pct < -8 ? 'color:var(--green-600)' : 'color:var(--gray-500)';
+  return `<td style="${col}">${sign}${pct}%</td>`;
+}
+
+// ── OAuth / PKCE ──
+function generateCodeVerifier() {
+  const arr = new Uint8Array(32);
+  crypto.getRandomValues(arr);
+  return btoa(String.fromCharCode(...arr)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+}
+
+async function generateCodeChallenge(verifier) {
+  const data = new TextEncoder().encode(verifier);
+  const hash = await crypto.subtle.digest('SHA-256', data);
+  return btoa(String.fromCharCode(...new Uint8Array(hash))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+}
+
+async function initiateOAuth() {
+  const clientId = document.getElementById('client-id').value.trim();
+  if (!clientId) { alert('Please enter your Client ID first.'); return; }
+  const verifier = generateCodeVerifier();
+  const challenge = await generateCodeChallenge(verifier);
+  const state = generateCodeVerifier().slice(0, 16);
+  sessionStorage.setItem('pkce_verifier', verifier);
+  sessionStorage.setItem('oauth_state', state);
+  sessionStorage.setItem('client_id', clientId);
+  const redirectUri = encodeURIComponent(window.location.origin + window.location.pathname);
+  const scope = encodeURIComponent('ag1 ag2 ag3 offline_access');
+  const url = `https://signin.johndeere.com/oauth2/aus78tnlaysMraFhC1t7/v1/authorize`
+    + `?response_type=code&client_id=${clientId}&redirect_uri=${redirectUri}`
+    + `&scope=${scope}&state=${state}&code_challenge=${challenge}&code_challenge_method=S256`;
+  window.location.href = url;
+}
+
+async function handleOAuthCallback() {
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get('code');
+  const state = params.get('state');
+  if (!code) return false;
+  if (state !== sessionStorage.getItem('oauth_state')) { alert('OAuth state mismatch — please try again.'); return false; }
+  const verifier = sessionStorage.getItem('pkce_verifier');
+  const clientId = sessionStorage.getItem('client_id');
+  const redirectUri = window.location.origin + window.location.pathname;
+  try {
+    const res = await fetch('https://signin.johndeere.com/oauth2/aus78tnlaysMraFhC1t7/v1/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type:'authorization_code', code, redirect_uri:redirectUri, client_id:clientId, code_verifier:verifier })
+    });
+    if (!res.ok) throw new Error('Token exchange failed');
+    const data = await res.json();
+    sessionStorage.setItem('jd_token', data.access_token);
+    window.history.replaceState({}, '', window.location.pathname);
+    return true;
+  } catch(e) {
+    alert('Could not exchange authorization code: ' + e.message);
+    return false;
+  }
+}
+
+function connectWithToken() {
+  const token = document.getElementById('manual-token').value.trim();
+  if (!token) { alert('Please paste an access token.'); return; }
+  sessionStorage.setItem('jd_token', token);
+  goLive();
+}
+
+function goLive() {
+  document.getElementById('status-dot').classList.remove('off');
+  document.getElementById('status-label').textContent = 'Connected';
+  document.getElementById('demo-badge').style.display = 'none';
+  launchDashboard();
+}
+
+function goDemo() {
+  document.getElementById('status-dot').classList.add('off');
+  document.getElementById('status-label').textContent = 'Demo mode';
+  document.getElementById('demo-badge').style.display = 'inline-block';
+  launchDashboard();
+}
+
+function launchDashboard() {
+  document.getElementById('screen-setup').classList.remove('active');
+  document.getElementById('screen-dashboard').classList.add('active');
+  buildOverviewCharts();
+  buildPanel('overview');
+}
+
+function showSetup() {
+  document.getElementById('screen-setup').classList.add('active');
+  document.getElementById('screen-dashboard').classList.remove('active');
+}
+
+// ── Navigation ──
+function showPanel(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.style.display = 'none');
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + id).style.display = 'block';
+  if (btn) btn.classList.add('active');
+  currentPanel = id;
+  buildPanel(id);
+}
+
+function redraw() { buildPanel(currentPanel); }
+
+// ── Overview charts (built once) ──
+function buildOverviewCharts() {
+  destroyChart('c-cropmix');
+  charts['c-cropmix'] = new Chart(document.getElementById('c-cropmix'), {
+    type: 'doughnut',
+    data: { labels:['Corn','Wheat','Soybeans','Milo'], datasets:[{ data:[8400,5200,3900,2000], backgroundColor:['#1e4620','#367c2b','#6aad3d','#a8d87b'], borderWidth:0, hoverOffset:4 }] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} }, cutout:'62%' }
+  });
+  destroyChart('c-trend');
+  charts['c-trend'] = new Chart(document.getElementById('c-trend'), {
+    type: 'line',
+    data: { labels:['2022','2023','2024','2025'], datasets:[
+      {label:'Corn', data:[198,205,206,218], borderColor:'#367c2b', backgroundColor:'rgba(54,124,43,0.08)', tension:0.35, fill:true, pointBackgroundColor:'#367c2b', pointRadius:4},
+      {label:'Soybeans', data:[52,55,54,58], borderColor:'#a8d87b', backgroundColor:'rgba(168,216,123,0.08)', tension:0.35, fill:true, pointBackgroundColor:'#a8d87b', pointRadius:4}
+    ]},
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ y:{ticks:{font:{size:11}}, grid:{color:'rgba(0,0,0,0.04)'}}, x:{ticks:{font:{size:11}}, grid:{display:false}} } }
+  });
+}
+
+// ── Panel builders ──
+function buildPanel(id) {
+  const data = filtered();
+  if (!data.length) return;
+  if (id === 'overview') return;
+  if (id === 'yp')  buildYP(data);
+  if (id === 'mh')  buildMH(data);
+  if (id === 'fu')  buildFU(data);
+  if (id === 'ef')  buildEF(data);
+}
+
+// ─ Yield vs Planted ─
+function buildYP(data) {
+  const avgY  = Math.round(data.reduce((a,f)=>a+f.yieldAct,0)/data.length);
+  const avgYP = Math.round(data.reduce((a,f)=>a+f.yieldPlan,0)/data.length);
+  const totalPl = data.reduce((a,f)=>a+f.plantedAc,0);
+  const totalHv = data.reduce((a,f)=>a+f.harvAc,0);
+  const below = data.filter(f=>f.yieldAct<f.yieldPlan).length;
+
+  document.getElementById('yp-metrics').innerHTML = `
+    <div class="metric"><div class="metric-label">Avg actual yield</div><div class="metric-value">${avgY} bu</div><div class="metric-sub">Plan: ${avgYP} bu/ac</div></div>
+    <div class="metric"><div class="metric-label">Planted acres</div><div class="metric-value">${fmt(totalPl)}</div><div class="metric-sub">2025 season</div></div>
+    <div class="metric"><div class="metric-label">Harvested acres</div><div class="metric-value">${fmt(totalHv)}</div><div class="metric-sub">${Math.round(totalHv/totalPl*100)}% recovery</div></div>
+    <div class="metric"><div class="metric-label">Fields below plan</div><div class="metric-value ${below>data.length/2?'warn':''}">${below} / ${data.length}</div><div class="metric-sub">${Math.round(below/data.length*100)}% of fields</div></div>`;
+
+  destroyChart('c-scatter');
+  charts['c-scatter'] = new Chart(document.getElementById('c-scatter'), {
+    type: 'scatter',
+    data: { datasets:[{ data: data.map(f=>({x:f.pop,y:f.yieldAct})),
+      backgroundColor: data.map(f=>f.yieldAct>=f.yieldPlan?'rgba(54,124,43,0.8)':'rgba(192,57,43,0.7)'),
+      pointRadius:7, pointHoverRadius:9 }] },
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{label:d=>`${data[d.dataIndex].id}: ${d.parsed.y} bu/ac @ ${d.parsed.x}k pop`}} },
+      scales:{ x:{title:{display:true,text:'Seeding rate (k seeds/ac)',font:{size:10}},min:24,max:38,ticks:{font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'}}, y:{title:{display:true,text:'Yield (bu/ac)',font:{size:10}},ticks:{font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'}} } }
+  });
+
+  destroyChart('c-acres');
+  charts['c-acres'] = new Chart(document.getElementById('c-acres'), {
+    type: 'bar',
+    data: { labels: data.map(f=>f.id), datasets:[
+      {label:'Planted', data:data.map(f=>f.plantedAc), backgroundColor:'#1e4620'},
+      {label:'Harvested', data:data.map(f=>f.harvAc), backgroundColor:'#6aad3d'}
+    ]},
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{ x:{ticks:{font:{size:9},maxRotation:55,autoSkip:false},grid:{display:false}}, y:{ticks:{font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'}} } }
+  });
+
+  document.getElementById('yp-rows').innerHTML = data.map(f => {
+    const diff = f.yieldAct - f.yieldPlan;
+    const recov = Math.round(f.harvAc / f.plantedAc * 100);
+    const col = diff >= 0 ? 'color:var(--green-600)' : 'color:var(--red)';
+    return `<tr>
+      <td class="field-id">${f.id}</td>
+      <td>${f.county==='seward'?'Seward':'Morton'}</td>
+      <td>${f.plantedAc}</td><td>${f.harvAc}</td>
+      <td>${recov}%</td><td>${f.pop}k</td>
+      <td style="color:var(--gray-500);font-size:11px">${f.hybrid}</td>
+      <td>${f.yieldPlan}</td><td style="font-weight:500">${f.yieldAct}</td>
+      <td style="${col};font-weight:500">${diff>=0?'+':''}${diff}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ─ Machine Hours ─
+function buildMH(data) {
+  const avgHpa = data.reduce((a,f)=>a+f.mhTotal/f.acres,0)/data.length;
+  const totalH  = data.reduce((a,f)=>a+f.mhTotal,0);
+  const high    = data.filter(f=>f.mhTotal/f.acres > avgHpa*1.2).length;
+  const estCost = Math.round(totalH * MH_RATE);
+
+  document.getElementById('mh-metrics').innerHTML = `
+    <div class="metric"><div class="metric-label">Total machine hours</div><div class="metric-value">${fmt(totalH)}</div><div class="metric-sub">All operations</div></div>
+    <div class="metric"><div class="metric-label">Avg hrs / acre</div><div class="metric-value">${avgHpa.toFixed(2)}</div><div class="metric-sub">Filtered fields</div></div>
+    <div class="metric"><div class="metric-label">High-use fields</div><div class="metric-value ${high>0?'warn':''}">${high}</div><div class="metric-sub">&gt;20% above avg</div></div>
+    <div class="metric"><div class="metric-label">Est. machine cost</div><div class="metric-value">$${fmt(estCost)}</div><div class="metric-sub">@ $85/hr blended</div></div>`;
+
+  const sorted = [...data].sort((a,b)=>(b.mhTotal/b.acres)-(a.mhTotal/a.acres));
+  const top = sorted.slice(0, 14);
+
+  destroyChart('c-mhbar');
+  charts['c-mhbar'] = new Chart(document.getElementById('c-mhbar'), {
+    type: 'bar',
+    data: { labels: top.map(f=>f.id), datasets:[{
+      label:'Hrs/ac', data: top.map(f=>+(f.mhTotal/f.acres).toFixed(2)),
+      backgroundColor: top.map(f => {
+        const r = f.mhTotal/f.acres/avgHpa;
+        return r>1.2?'#c0392b':r>1.08?'#d4830a':'#367c2b';
+      })
+    }]},
+    options: { indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{ x:{ticks:{font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'}}, y:{ticks:{font:{size:10}},grid:{display:false}} } }
+  });
+
+  destroyChart('c-mhdough');
+  charts['c-mhdough'] = new Chart(document.getElementById('c-mhdough'), {
+    type: 'doughnut',
+    data: { datasets:[{data:[22,28,14,26,10], backgroundColor:['#1e4620','#367c2b','#6aad3d','#d4830a','#8e8e93'], borderWidth:0, hoverOffset:4}] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, cutout:'58%' }
+  });
+
+  document.getElementById('mh-rows').innerHTML = sorted.map(f => {
+    const hpa = +(f.mhTotal/f.acres).toFixed(2);
+    const cost = Math.round(f.mhTotal * MH_RATE);
+    const pct = Math.round((hpa-avgHpa)/avgHpa*100);
+    const col = pct>20?'color:var(--red)':pct>8?'color:var(--amber)':'color:var(--green-600)';
+    return `<tr>
+      <td class="field-id">${f.id}</td>
+      <td>${f.county==='seward'?'Seward':'Morton'}</td>
+      <td>${f.acres}</td><td>${f.mhTotal}</td>
+      <td style="font-weight:500">${hpa}</td>
+      <td style="${col}">${pct>=0?'+':''}${pct}%</td>
+      <td>$${fmt(cost)}</td>
+      <td>${flagBadge(hpa,avgHpa)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ─ Fuel Usage ─
+function buildFU(data) {
+  const avgGpa  = data.reduce((a,f)=>a+f.fuel/f.acres,0)/data.length;
+  const totalG  = data.reduce((a,f)=>a+f.fuel,0);
+  const high    = data.filter(f=>f.fuel/f.acres > avgGpa*1.2).length;
+  const totalCost = Math.round(totalG * FUEL_PRICE);
+
+  document.getElementById('fu-metrics').innerHTML = `
+    <div class="metric"><div class="metric-label">Total fuel</div><div class="metric-value">${fmt(totalG)} gal</div><div class="metric-sub">All operations</div></div>
+    <div class="metric"><div class="metric-label">Avg gal / acre</div><div class="metric-value">${avgGpa.toFixed(1)}</div><div class="metric-sub">Filtered fields</div></div>
+    <div class="metric"><div class="metric-label">Total fuel cost</div><div class="metric-value">$${fmt(totalCost)}</div><div class="metric-sub">@ $3.85/gal</div></div>
+    <div class="metric"><div class="metric-label">High-use fields</div><div class="metric-value ${high>0?'warn':''}">${high}</div><div class="metric-sub">&gt;20% above avg</div></div>`;
+
+  const sorted = [...data].sort((a,b)=>(b.fuel/b.acres)-(a.fuel/a.acres));
+  const top = sorted.slice(0, 14);
+
+  destroyChart('c-fubar');
+  charts['c-fubar'] = new Chart(document.getElementById('c-fubar'), {
+    type: 'bar',
+    data: { labels: top.map(f=>f.id), datasets:[{
+      label:'Gal/ac', data: top.map(f=>+(f.fuel/f.acres).toFixed(1)),
+      backgroundColor: top.map(f => {
+        const r = (f.fuel/f.acres)/avgGpa;
+        return r>1.2?'#c0392b':r>1.08?'#d4830a':'#367c2b';
+      })
+    }]},
+    options: { indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{ x:{ticks:{font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'}}, y:{ticks:{font:{size:10}},grid:{display:false}} } }
+  });
+
+  destroyChart('c-fudough');
+  charts['c-fudough'] = new Chart(document.getElementById('c-fudough'), {
+    type: 'doughnut',
+    data: { datasets:[{data:[34,28,16,12,10], backgroundColor:['#1e4620','#367c2b','#6aad3d','#d4830a','#8e8e93'], borderWidth:0, hoverOffset:4}] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, cutout:'58%' }
+  });
+
+  document.getElementById('fu-rows').innerHTML = sorted.map(f => {
+    const gpa = +(f.fuel/f.acres).toFixed(1);
+    const cpa = +(gpa * FUEL_PRICE).toFixed(2);
+    const fieldCost = Math.round(f.fuel * FUEL_PRICE);
+    const pct = Math.round((gpa-avgGpa)/avgGpa*100);
+    const col = pct>20?'color:var(--red)':pct>8?'color:var(--amber)':'color:var(--green-600)';
+    return `<tr>
+      <td class="field-id">${f.id}</td>
+      <td>${f.county==='seward'?'Seward':'Morton'}</td>
+      <td>${f.acres}</td><td>${f.fuel}</td>
+      <td style="font-weight:500">${gpa}</td>
+      <td>$${cpa}</td>
+      <td style="${col}">${pct>=0?'+':''}${pct}%</td>
+      <td>$${fmt(fieldCost)}</td>
+      <td>${flagBadge(gpa,avgGpa)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ─ Cost Efficiency ─
+function buildEF(data) {
+  const withCost = data.map(f => {
+    const fuelCpa = (f.fuel/f.acres)*FUEL_PRICE;
+    const mhCpa   = (f.mhTotal/f.acres)*MH_RATE;
+    const opCpa   = +(fuelCpa + mhCpa).toFixed(2);
+    const cpb     = +(opCpa / f.yieldAct).toFixed(3);
+    return {...f, opCpa, cpb};
+  });
+  const avgCpb = +(withCost.reduce((a,f)=>a+f.cpb,0)/withCost.length).toFixed(3);
+  const avgOp  = Math.round(withCost.reduce((a,f)=>a+f.opCpa,0)/withCost.length);
+  const ranked = [...withCost].sort((a,b)=>a.cpb-b.cpb);
+  const best   = ranked[0];
+  const worst  = ranked[ranked.length-1];
+
+  document.getElementById('ef-metrics').innerHTML = `
+    <div class="metric"><div class="metric-label">Avg operating cost/ac</div><div class="metric-value">$${avgOp}</div><div class="metric-sub">Fuel + machine hrs</div></div>
+    <div class="metric"><div class="metric-label">Avg cost / bushel</div><div class="metric-value">$${avgCpb.toFixed(2)}</div><div class="metric-sub">Operating costs only</div></div>
+    <div class="metric"><div class="metric-label">Most efficient</div><div class="metric-value up">$${best.cpb.toFixed(2)}/bu</div><div class="metric-sub">${best.id}</div></div>
+    <div class="metric"><div class="metric-label">Least efficient</div><div class="metric-value warn">$${worst.cpb.toFixed(2)}/bu</div><div class="metric-sub">${worst.id}</div></div>`;
+
+  destroyChart('c-bubble');
+  charts['c-bubble'] = new Chart(document.getElementById('c-bubble'), {
+    type: 'bubble',
+    data: { datasets:[{
+      data: withCost.map(f => ({x: f.opCpa, y: f.yieldAct, r: Math.max(5, Math.round(f.acres/22))})),
+      backgroundColor: withCost.map(f => {
+        const r = f.cpb / avgCpb;
+        return r<0.92?'rgba(54,124,43,0.75)':r>1.15?'rgba(192,57,43,0.7)':'rgba(212,131,10,0.7)';
+      }),
+      borderWidth: 0
+    }]},
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{label:d=>{const f=withCost[d.dataIndex];return [`${f.id} — ${f.acres} ac`, `$${f.opCpa.toFixed(0)}/ac op cost`, `${f.yieldAct} bu/ac yield`, `$${f.cpb.toFixed(2)}/bu`];}}} },
+      scales:{ x:{title:{display:true,text:'Operating cost ($/ac)',font:{size:10}},min:20,max:90,ticks:{font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'}}, y:{title:{display:true,text:'Yield (bu/ac)',font:{size:10}},min:160,max:245,ticks:{font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'}} } }
+  });
+
+  document.getElementById('ef-rows').innerHTML = ranked.map((f,i) => {
+    const pctVsAvg = Math.round((f.cpb-avgCpb)/avgCpb*100);
+    const col = pctVsAvg<-8?'color:var(--green-600)':pctVsAvg>12?'color:var(--red)':'color:var(--amber)';
+    const sign = pctVsAvg>=0?'+':'';
+    return `<tr>
+      <td style="color:var(--gray-400);font-size:11px">#${i+1}</td>
+      <td class="field-id">${f.id}</td>
+      <td>${f.county==='seward'?'Seward':'Morton'}</td>
+      <td>${f.acres}</td>
+      <td>${f.yieldAct}</td>
+      <td>${(f.mhTotal/f.acres).toFixed(2)}</td>
+      <td>${(f.fuel/f.acres).toFixed(1)}</td>
+      <td>$${f.opCpa.toFixed(0)}</td>
+      <td style="font-weight:600;${col}">$${f.cpb.toFixed(2)}</td>
+      <td style="${col}">${sign}${pctVsAvg}%</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Boot ──
+window.addEventListener('DOMContentLoaded', async () => {
+  // Check for OAuth callback
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('code')) {
+    const ok = await handleOAuthCallback();
+    if (ok) { goLive(); return; }
+  }
+  // Check for existing session token
+  if (sessionStorage.getItem('jd_token')) {
+    goLive();
+  }
+});
+</script>
+</body>
+</html>
